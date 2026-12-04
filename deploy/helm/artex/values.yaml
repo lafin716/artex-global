@@ -1,0 +1,59 @@
+# Default values. Cluster-specific overrides live in rhyme-iac services/artex/values.yaml.
+nameOverride: ""
+fullnameOverride: "artex"
+
+image:
+  repository: ghcr.io/jiwoochris/artex-global
+  tag: "v0.3.15-global.1"
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+# Secret (created out-of-band in the cluster, NOT in Git) holding DB credentials.
+# Keys: pg-dsn (full ARTEX_PG_DSN), pg-password (POSTGRES_PASSWORD).
+existingSecret: "artex-secrets"
+
+# User-facing output language for server logs: ko | en | zh | es | ja (empty=ko).
+lang: ""
+
+artex:
+  port: 8787
+  proxyPort: 8788
+  # Extra plain (non-secret) env vars, e.g. ARTEX_CORS_ORIGINS.
+  extraEnv: {}
+  resources:
+    requests: {cpu: "200m", memory: "256Mi"}
+    limits:   {cpu: "1500m", memory: "1536Mi"}
+  persistence:
+    enabled: true
+    size: 2Gi
+    storageClass: standard   # rhyme default local-path
+
+postgres:
+  enabled: true
+  image: postgres:16-alpine
+  user: artex
+  db: artex
+  port: 5432
+  resources:
+    requests: {cpu: "100m", memory: "128Mi"}
+    limits:   {cpu: "500m", memory: "512Mi"}
+  persistence:
+    size: 2Gi
+    storageClass: standard
+
+serviceAccount:
+  create: true
+
+ingress:
+  enabled: false
+  className: traefik
+  host: ""
+  path: /_rhyme/artex
+  stripPrefix: true
+
+podSecurityContext:
+  fsGroup: 1000
+securityContext:
+  runAsNonRoot: false   # image entrypoint/start.sh + chromium sandbox need root in this build
+  allowPrivilegeEscalation: true

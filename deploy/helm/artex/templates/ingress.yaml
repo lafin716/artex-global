@@ -1,0 +1,39 @@
+{{- if .Values.ingress.enabled }}
+{{- $fn := include "artex.fullname" . -}}
+{{- if .Values.ingress.stripPrefix }}
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ $fn }}-stripprefix
+  labels:
+    {{- include "artex.labels" . | nindent 4 }}
+spec:
+  replacePathRegex:
+    regex: "^{{ .Values.ingress.path }}(?:/(.*))?$"
+    replacement: "/${1}"
+---
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ $fn }}
+  labels:
+    {{- include "artex.labels" . | nindent 4 }}
+  {{- if .Values.ingress.stripPrefix }}
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: "{{ .Release.Namespace }}-{{ $fn }}-stripprefix@kubernetescrd"
+  {{- end }}
+spec:
+  ingressClassName: {{ .Values.ingress.className }}
+  rules:
+    - host: {{ .Values.ingress.host | quote }}
+      http:
+        paths:
+          - path: {{ .Values.ingress.path }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $fn }}
+                port:
+                  number: 80
+{{- end }}

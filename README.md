@@ -410,3 +410,24 @@ This project is provided "AS IS" without any warranty, express or implied. The o
 - Original README (Chinese): [README.zh.md](README.zh.md)
 - Original online demo (Chinese UI): [https://artex-demo.vercel.app/](https://artex-demo.vercel.app/) (currently unreachable, checked 2026-10)
 - Agent SDK: [Autumn-27/norma](https://github.com/Autumn-27/norma) (currently unreachable, checked 2026-10)
+
+---
+
+## Kubernetes 배포 (rhyme kind)
+
+`deploy/helm/artex` 에 Helm 차트가 있습니다. rhyme kind 클러스터(Argo CD + Traefik, Tailscale 전용)용으로,
+in-cluster PostgreSQL(StatefulSet) + artex(단일 replica)를 배포합니다. 사전 빌드된 공개 이미지
+`ghcr.io/jiwoochris/artex-global`(linux/amd64·arm64)을 사용합니다.
+
+```bash
+# 렌더 확인
+helm template artex deploy/helm/artex -n services-artex \
+  --set ingress.enabled=true --set ingress.host=<tailnet-host>
+```
+
+- DB 자격증명은 차트가 만들지 않습니다. 클러스터에 `artex-secrets` Secret(`pg-dsn`, `pg-password`)을
+  미리 만들어 `existingSecret` 로 참조합니다. 평문 Secret 을 Git 에 넣지 않습니다.
+- 데이터: artex `/app/data`(jwt.key·SQLite)와 PostgreSQL 각각 PVC. `reclaimPolicy` 에 따라 PVC 삭제 시
+  데이터가 지워질 수 있으니 중요한 데이터는 별도 백업하세요.
+- LLM 제공자·API 키와 관리자 비밀번호는 배포 후 UI(`/setup`, 시스템 → LLM)에서 설정합니다.
+- **인가된 환경에서 방어·탐지 목적**으로만 사용하세요. 상단 보안 경고를 따릅니다.
